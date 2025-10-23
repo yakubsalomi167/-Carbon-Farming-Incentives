@@ -275,3 +275,28 @@
 (define-read-only (get-next-credit-id)
     (var-get next-credit-id)
 )
+
+(define-public (deposit-stx (amount uint))
+    (let (
+            (cp (as-contract tx-sender))
+            (current (default-to u0 (map-get? farmer-balances tx-sender)))
+        )
+        (asserts! (> amount u0) err-invalid-amount)
+        (try! (stx-transfer? amount tx-sender cp))
+        (map-set farmer-balances tx-sender (+ current amount))
+        (ok true)
+    )
+)
+
+(define-public (redeem-stx (amount uint))
+    (let (
+            (cp (as-contract tx-sender))
+            (current (default-to u0 (map-get? farmer-balances tx-sender)))
+        )
+        (asserts! (> amount u0) err-invalid-amount)
+        (asserts! (>= current amount) err-insufficient-balance)
+        (try! (stx-transfer? amount cp tx-sender))
+        (map-set farmer-balances tx-sender (- current amount))
+        (ok true)
+    )
+)
